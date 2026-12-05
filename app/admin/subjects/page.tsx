@@ -18,6 +18,7 @@ export default function SubjectsPage() {
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({ name: "", gradeLevel: "", tracks: [] as string[] });
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
   const TRACK_OPTIONS = ["ABM", "HUMSS", "STEM", "GAS"];
 
   function parseTracks(track: string | null) {
@@ -123,13 +124,17 @@ export default function SubjectsPage() {
     });
   }
 
+  const normalizedSearchTerm = searchTerm.trim().toLowerCase();
+  const filteredSubjects = subjects.filter((subject) =>
+    subject.name.toLowerCase().includes(normalizedSearchTerm)
+  );
   const groupedSubjects = ["G11", "G12"].map((gradeLevel) => ({
     gradeLevel,
-    subjects: subjects
+    subjects: filteredSubjects
       .filter((subject) => subject.gradeLevel === gradeLevel)
       .sort((a, b) => a.name.localeCompare(b.name)),
   }));
-  const otherSubjects = subjects
+  const otherSubjects = filteredSubjects
     .filter((subject) => !["G11", "G12"].includes(subject.gradeLevel))
     .sort((a, b) => a.gradeLevel.localeCompare(b.gradeLevel) || a.name.localeCompare(b.name));
 
@@ -148,19 +153,29 @@ export default function SubjectsPage() {
           <p className="text-slate-400">Manage all subjects in the system</p>
         </div>
 
-        {/* Add Subject Button */}
-        <button
-          onClick={() => {
-            setShowForm(!showForm);
-            if (showForm) {
-              setEditingId(null);
-              setFormData({ name: "", gradeLevel: "", tracks: [] });
-            }
-          }}
-          className="mb-6 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg"
-        >
-          {showForm ? "Cancel" : "Add Subject"}
-        </button>
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row">
+          <input
+            type="search"
+            aria-label="Search subjects by name"
+            placeholder="Search subjects..."
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm(!showForm);
+              if (showForm) {
+                setEditingId(null);
+                setFormData({ name: "", gradeLevel: "", tracks: [] });
+              }
+            }}
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg"
+          >
+            {showForm ? "Cancel" : "Add Subject"}
+          </button>
+        </div>
 
         {/* Add/Edit Form */}
         {showForm && (
@@ -233,6 +248,10 @@ export default function SubjectsPage() {
             <div className="p-8 text-center text-slate-400">Loading...</div>
           ) : subjects.length === 0 ? (
             <div className="p-8 text-center text-slate-400">No subjects found</div>
+          ) : filteredSubjects.length === 0 ? (
+            <div className="p-8 text-center text-slate-400">
+              No subjects match “{searchTerm.trim()}”.
+            </div>
           ) : (
             <table className="w-full">
               <thead>
