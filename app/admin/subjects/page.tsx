@@ -253,13 +253,20 @@ export default function SubjectsPage() {
               No subjects match “{searchTerm.trim()}”.
             </div>
           ) : (
-            <table className="w-full">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] table-fixed">
+              <colgroup>
+                <col className="w-[48%]" />
+                <col className="w-[16%]" />
+                <col className="w-[16%]" />
+                <col className="w-[20%]" />
+              </colgroup>
               <thead>
                 <tr className="border-b border-slate-700 bg-slate-900">
                   <th className="px-6 py-3 text-left text-sm font-semibold text-slate-300">Name</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-slate-300">Grade Level</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-left text-sm font-semibold text-slate-300">Grade Level</th>
                   <th className="px-6 py-3 text-left text-sm font-semibold text-slate-300">Track</th>
-                  <th className="px-6 py-3 text-center text-sm font-semibold text-slate-300">Actions</th>
+                  <th className="whitespace-nowrap px-3 py-3 text-right text-sm font-semibold text-slate-300">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -281,21 +288,23 @@ export default function SubjectsPage() {
                         {gradeSubjects.map((subject) => (
                           <tr key={subject.id} className="border-b border-slate-700 hover:bg-slate-700/50">
                             <td className="px-6 py-3 text-white">{subject.name}</td>
-                            <td className="px-6 py-3 text-slate-400">{subject.gradeLevel}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-slate-400">{subject.gradeLevel}</td>
                             <td className="px-6 py-3 text-slate-400">{formatTracks(subject.track)}</td>
-                            <td className="space-x-2 px-6 py-3 text-right">
-                              <button
-                                onClick={() => handleEdit(subject)}
-                                className="rounded bg-indigo-600 px-3 py-1 text-sm text-white hover:bg-indigo-700"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => handleDelete(subject.id)}
-                                className="rounded bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700"
-                              >
-                                Delete
-                              </button>
+                            <td className="px-3 py-3">
+                              <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                                <button
+                                  onClick={() => handleEdit(subject)}
+                                  className="shrink-0 rounded bg-indigo-600 px-3 py-1 text-sm text-white hover:bg-indigo-700"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={() => handleDelete(subject.id)}
+                                  className="shrink-0 rounded bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700"
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -304,6 +313,7 @@ export default function SubjectsPage() {
                 )}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       </div>
