@@ -1506,7 +1506,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                   }}
                                   aria-label="Remove teacher assignment"
                                   title="Remove teacher assignment"
-                                  className="text-[9px] px-1.5 py-0.5 bg-slate-900/10 hover:bg-slate-900/20 text-slate-800 border border-slate-900/20 rounded transition mt-1"
+                                  className="text-[9px] px-1.5 py-0.5 bg-amber-100 hover:bg-amber-200 text-slate-900 border border-amber-400 rounded transition mt-1"
                                 >
                                   Remove teacher
                                 </button>
@@ -1534,7 +1534,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                   }}
                                   aria-label="Remove teacher assignment"
                                   title="Remove teacher assignment"
-                                  className="text-[9px] px-1.5 py-0.5 bg-slate-900/10 hover:bg-slate-900/20 text-slate-800 border border-slate-900/20 rounded transition mt-1"
+                                  className="text-[9px] px-1.5 py-0.5 bg-amber-100 hover:bg-amber-200 text-slate-900 border border-amber-400 rounded transition mt-1"
                                 >
                                   Remove teacher
                                 </button>
