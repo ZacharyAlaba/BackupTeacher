@@ -280,6 +280,7 @@ export async function DELETE(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
+    const isDefault = searchParams.get("isDefault") === "true";
 
     if (!id) {
       return NextResponse.json({ error: "Schedule ID required" }, { status: 400 });
@@ -288,55 +289,41 @@ export async function DELETE(request: NextRequest) {
     const result = await prisma.$transaction(async (transaction) => {
       const selectedSchedule = await transaction.scheduleBlock.findUnique({
         where: { id },
-        select: { sectionId: true, subjectId: true },
+        select: { sectionId: true, subjectId: true, timeSlotId: true },
       });
 
       if (!selectedSchedule) {
         return null;
       }
 
-      const affectedSchedules = await transaction.scheduleBlock.findMany({
-        where: {
-          sectionId: selectedSchedule.sectionId,
-          subjectId: selectedSchedule.subjectId,
-        },
-        select: { timeSlotId: true },
-      });
       const attendance = await transaction.attendanceRecord.deleteMany({
         where: {
           sectionId: selectedSchedule.sectionId,
           subjectId: selectedSchedule.subjectId,
         },
       });
-      const schedules = await transaction.scheduleBlock.deleteMany({
+      await transaction.scheduleBlock.delete({ where: { id } });
+      await transaction.subjectPlacement.upsert({
         where: {
+          sectionId_timeSlotId: {
+            sectionId: selectedSchedule.sectionId,
+            timeSlotId: selectedSchedule.timeSlotId,
+          },
+        },
+        create: {
           sectionId: selectedSchedule.sectionId,
           subjectId: selectedSchedule.subjectId,
+          timeSlotId: selectedSchedule.timeSlotId,
+          isDefault,
+        },
+        update: {
+          subjectId: selectedSchedule.subjectId,
+          isRemoved: false,
         },
       });
 
-      for (const schedule of affectedSchedules) {
-        await transaction.subjectPlacement.upsert({
-          where: {
-            sectionId_timeSlotId: {
-              sectionId: selectedSchedule.sectionId,
-              timeSlotId: schedule.timeSlotId,
-            },
-          },
-          create: {
-            sectionId: selectedSchedule.sectionId,
-            subjectId: selectedSchedule.subjectId,
-            timeSlotId: schedule.timeSlotId,
-          },
-          update: {
-            subjectId: selectedSchedule.subjectId,
-            isRemoved: false,
-          },
-        });
-      }
-
       return {
-        deletedSchedules: schedules.count,
+        deletedSchedules: 1,
         deletedAttendanceRecords: attendance.count,
       };
     });

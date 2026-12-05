@@ -1027,7 +1027,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
     }
 
     setSelectedSubject(finalSubjectId || "");
-    setSavedSubjectId(existingPlacement?.subject?.id || "");
+    setSavedSubjectId(existingPlacement?.subject?.id || (label ? finalSubjectId || "" : ""));
   }
 
   const selectedSection = selectedSlot
@@ -1262,18 +1262,21 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
     }
   }
 
-  async function handleDelete(scheduleId: string) {
-    if (!confirm("Remove this teacher assignment? This will permanently delete all saved attendance records for this subject and section.")) return;
+  async function handleDelete(scheduleId: string, isDefault: boolean) {
+    if (!confirm("Remove the teacher from this time slot and delete all attendance records for this subject in this section? The subject and other schedule slots will remain.")) return;
 
     try {
-      const response = await fetch(`/api/admin/schedules?id=${scheduleId}`, {
+      const response = await fetch(
+        `/api/admin/schedules?id=${scheduleId}&isDefault=${isDefault}`,
+        {
         method: "DELETE",
-      });
+        }
+      );
 
       if (response.ok) {
         const result = await response.json();
         setSuccess(
-          `Removed ${result.deletedSchedules} teacher assignment(s) and permanently deleted ${result.deletedAttendanceRecords} attendance record(s)`
+          `Teacher removed from this time slot. Subject and other schedule slots were kept. Deleted ${result.deletedAttendanceRecords} attendance record(s).`
         );
         loadData();
       } else {
@@ -1499,7 +1502,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    handleDelete(schedule.id);
+                                    handleDelete(schedule.id, Boolean(prefill && !prefill.disableClick));
                                   }}
                                   aria-label="Remove teacher assignment"
                                   title="Remove teacher assignment"
@@ -1527,7 +1530,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    handleDelete(schedule.id);
+                                    handleDelete(schedule.id, Boolean(prefill && !prefill.disableClick));
                                   }}
                                   aria-label="Remove teacher assignment"
                                   title="Remove teacher assignment"

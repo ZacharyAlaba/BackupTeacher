@@ -112,7 +112,7 @@ Schedule/
 - **SubjectPlacement**: A subject placed in a section/time slot before a teacher is assigned
 - **ScheduleBlock**: Teacher assignments to subjects
 
-The schedule builder saves a subject placement first. Assigning a teacher converts that placement into a schedule block; removing the teacher assignment restores the subject placement.
+The schedule builder saves a subject placement first. Assigning a teacher converts that placement into a schedule block; removing the teacher from one slot restores that subject placement, leaves other schedule slots unchanged, and deletes attendance records for that subject and section.
 
 ## Deployment to Vercel
 
