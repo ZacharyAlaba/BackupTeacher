@@ -16,8 +16,21 @@ export default function SubjectsPage() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({ name: "", gradeLevel: "", track: "" });
+  const [formData, setFormData] = useState({ name: "", gradeLevel: "", tracks: [] as string[] });
   const [editingId, setEditingId] = useState<string | null>(null);
+  const TRACK_OPTIONS = ["ABM", "HUMSS", "STEM", "GAS"];
+
+  function parseTracks(track: string | null) {
+    return (track || "")
+      .split(/[,|]/)
+      .map((value) => value.trim().toUpperCase())
+      .filter(Boolean);
+  }
+
+  function formatTracks(track: string | null) {
+    const tracks = parseTracks(track);
+    return tracks.length > 0 ? tracks.join(", ") : "All Tracks";
+  }
 
   useEffect(() => {
     fetchSubjects();
@@ -40,7 +53,12 @@ export default function SubjectsPage() {
     e.preventDefault();
     try {
       const method = editingId ? "PUT" : "POST";
-      const body = editingId ? { ...formData, id: editingId } : formData;
+      const body = {
+        name: formData.name,
+        gradeLevel: formData.gradeLevel,
+        track: formData.tracks.join(","),
+        ...(editingId ? { id: editingId } : {}),
+      };
 
       const response = await fetch("/api/admin/subjects", {
         method,
@@ -49,7 +67,7 @@ export default function SubjectsPage() {
       });
 
       if (response.ok) {
-        setFormData({ name: "", gradeLevel: "", track: "" });
+        setFormData({ name: "", gradeLevel: "", tracks: [] });
         setEditingId(null);
         setShowForm(false);
         await fetchSubjects();
@@ -74,9 +92,22 @@ export default function SubjectsPage() {
   }
 
   function handleEdit(subject: Subject) {
-    setFormData({ name: subject.name, gradeLevel: subject.gradeLevel, track: subject.track || "" });
+    setFormData({
+      name: subject.name,
+      gradeLevel: subject.gradeLevel,
+      tracks: parseTracks(subject.track),
+    });
     setEditingId(subject.id);
     setShowForm(true);
+  }
+
+  function toggleTrack(track: string) {
+    setFormData((current) => ({
+      ...current,
+      tracks: current.tracks.includes(track)
+        ? current.tracks.filter((value) => value !== track)
+        : [...current.tracks, track],
+    }));
   }
 
   const groupedSubjects = ["G11", "G12"].map((gradeLevel) => ({
@@ -110,7 +141,7 @@ export default function SubjectsPage() {
             setShowForm(!showForm);
             if (showForm) {
               setEditingId(null);
-              setFormData({ name: "", gradeLevel: "", track: "" });
+              setFormData({ name: "", gradeLevel: "", tracks: [] });
             }
           }}
           className="mb-6 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg"
@@ -146,17 +177,23 @@ export default function SubjectsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-slate-300 mb-2">Track (Optional)</label>
-                <select
-                  value={formData.track}
-                  onChange={(e) => setFormData({ ...formData, track: e.target.value })}
-                  className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-indigo-500"
-                >
-                  <option value="">All Tracks</option>
-                  <option value="ABM">ABM</option>
-                  <option value="HUMSS">HUMSS</option>
-                  <option value="STEM">STEM</option>
-                </select>
+                <label className="block text-sm text-slate-300 mb-2">Tracks (leave empty for All Tracks)</label>
+                <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                  {TRACK_OPTIONS.map((track) => (
+                    <label
+                      key={track}
+                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-600 bg-slate-700 px-3 py-2 text-white"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={formData.tracks.includes(track)}
+                        onChange={() => toggleTrack(track)}
+                        className="h-4 w-4"
+                      />
+                      {track}
+                    </label>
+                  ))}
+                </div>
               </div>
               <button
                 type="submit"
@@ -204,7 +241,7 @@ export default function SubjectsPage() {
                           <tr key={subject.id} className="border-b border-slate-700 hover:bg-slate-700/50">
                             <td className="px-6 py-3 text-white">{subject.name}</td>
                             <td className="px-6 py-3 text-slate-400">{subject.gradeLevel}</td>
-                            <td className="px-6 py-3 text-slate-400">{subject.track || "All"}</td>
+                            <td className="px-6 py-3 text-slate-400">{formatTracks(subject.track)}</td>
                             <td className="space-x-2 px-6 py-3 text-right">
                               <button
                                 onClick={() => handleEdit(subject)}

@@ -1018,9 +1018,12 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
   const availableSubjects = selectedSection
     ? subjects.filter((subject) => {
         const matchesGrade = subject.gradeLevel === selectedSection.gradeLevel;
-        const track = subject.track?.trim();
-        const sectionTrack = selectedSection.track?.trim();
-        const matchesTrack = !track || track === sectionTrack;
+        const subjectTracks = (subject.track || "")
+          .split(/[,|]/)
+          .map((track) => track.trim().toUpperCase())
+          .filter(Boolean);
+        const sectionTrack = selectedSection.track?.trim().toUpperCase();
+        const matchesTrack = subjectTracks.length === 0 || subjectTracks.includes(sectionTrack || "");
         return matchesGrade && matchesTrack;
       })
     : subjects.filter((subject) => subject.gradeLevel === selectedGrade);

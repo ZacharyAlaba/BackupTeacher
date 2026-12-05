@@ -88,13 +88,18 @@ export async function POST(request: NextRequest) {
     }
 
     const { name, gradeLevel, track } = await request.json();
+    const normalizedTrack = Array.isArray(track)
+      ? Array.from(new Set(track.map((value: string) => String(value).trim().toUpperCase()).filter(Boolean))).join(",")
+      : typeof track === "string"
+        ? Array.from(new Set(track.split(/[,|]/).map((value) => value.trim().toUpperCase()).filter(Boolean))).join(",")
+        : null;
 
     if (!name || !gradeLevel) {
       return NextResponse.json({ error: "Name and gradeLevel required" }, { status: 400 });
     }
 
     const subject = await prisma.subject.create({
-      data: { name, scheduleKey: makeScheduleKey(name), gradeLevel, track },
+      data: { name, scheduleKey: makeScheduleKey(name), gradeLevel, track: normalizedTrack || null },
     });
 
     return NextResponse.json(subject, { status: 201 });
@@ -112,6 +117,11 @@ export async function PUT(request: NextRequest) {
     }
 
     const { id, name, gradeLevel, track } = await request.json();
+    const normalizedTrack = Array.isArray(track)
+      ? Array.from(new Set(track.map((value: string) => String(value).trim().toUpperCase()).filter(Boolean))).join(",")
+      : typeof track === "string"
+        ? Array.from(new Set(track.split(/[,|]/).map((value) => value.trim().toUpperCase()).filter(Boolean))).join(",")
+        : null;
 
     if (!id) {
       return NextResponse.json({ error: "Subject ID required" }, { status: 400 });
@@ -122,7 +132,7 @@ export async function PUT(request: NextRequest) {
       data: {
         ...(name && { name }),
         ...(gradeLevel && { gradeLevel }),
-        ...(track && { track }),
+        ...(track !== undefined && { track: normalizedTrack }),
       },
     });
 

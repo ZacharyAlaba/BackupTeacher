@@ -72,8 +72,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Override reason required" }, { status: 400 });
     }
 
-    const [subject, requestedTimeSlots, existingTeacherConflict, existingSectionConflict, qualification] = await Promise.all([
+    const [subject, section, requestedTimeSlots, existingTeacherConflict, existingSectionConflict, qualification] = await Promise.all([
       prisma.subject.findUnique({ where: { id: subjectId } }),
+      prisma.section.findUnique({ where: { id: sectionId } }),
       prisma.timeSlot.findMany({ where: { id: { in: timeSlotIds } } }),
       prisma.scheduleBlock.findFirst({
         where: { teacherId, timeSlotId: { in: timeSlotIds } },
@@ -90,6 +91,22 @@ export async function POST(request: NextRequest) {
 
     if (!subject || requestedTimeSlots.length !== timeSlotIds.length) {
       return NextResponse.json({ error: "Invalid subject or time slot" }, { status: 400 });
+    }
+
+    if (!section) {
+      return NextResponse.json({ error: "Invalid section" }, { status: 400 });
+    }
+
+    const subjectTracks = (subject.track || "")
+      .split(/[,|]/)
+      .map((track) => track.trim().toUpperCase())
+      .filter(Boolean);
+    const sectionTrack = (section.track || "").trim().toUpperCase();
+    if (subjectTracks.length > 0 && !subjectTracks.includes(sectionTrack)) {
+      return NextResponse.json(
+        { error: `${subject.name} is not assigned to the ${section.track} track` },
+        { status: 400 }
+      );
     }
 
     const roomRecord = roomId
