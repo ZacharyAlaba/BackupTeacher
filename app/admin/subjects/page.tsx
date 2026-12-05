@@ -21,6 +21,8 @@ export default function SubjectsPage() {
   const TRACK_OPTIONS = ["ABM", "HUMSS", "STEM", "GAS"];
 
   function parseTracks(track: string | null) {
+    if (!track) return [];
+    if (track.trim().toUpperCase() === "ALL") return ["ALL"];
     return (track || "")
       .split(/[,|]/)
       .map((value) => value.trim().toUpperCase())
@@ -29,6 +31,7 @@ export default function SubjectsPage() {
 
   function formatTracks(track: string | null) {
     const tracks = parseTracks(track);
+    if (tracks.includes("ALL")) return "All Tracks";
     return tracks.length > 0 ? tracks.join(", ") : "All Tracks";
   }
 
@@ -102,12 +105,22 @@ export default function SubjectsPage() {
   }
 
   function toggleTrack(track: string) {
-    setFormData((current) => ({
-      ...current,
-      tracks: current.tracks.includes(track)
-        ? current.tracks.filter((value) => value !== track)
-        : [...current.tracks, track],
-    }));
+    setFormData((current) => {
+      if (track === "ALL") {
+        return {
+          ...current,
+          tracks: current.tracks.includes("ALL") ? [] : ["ALL"],
+        };
+      }
+
+      const withoutAll = current.tracks.filter((value) => value !== "ALL");
+      return {
+        ...current,
+        tracks: withoutAll.includes(track)
+          ? withoutAll.filter((value) => value !== track)
+          : [...withoutAll, track],
+      };
+    });
   }
 
   const groupedSubjects = ["G11", "G12"].map((gradeLevel) => ({
@@ -177,8 +190,17 @@ export default function SubjectsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-slate-300 mb-2">Tracks (leave empty for All Tracks)</label>
+                <label className="block text-sm text-slate-300 mb-2">Tracks</label>
                 <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-600 bg-slate-700 px-3 py-2 text-white">
+                    <input
+                      type="checkbox"
+                      checked={formData.tracks.includes("ALL")}
+                      onChange={() => toggleTrack("ALL")}
+                      className="h-4 w-4"
+                    />
+                    All Tracks
+                  </label>
                   {TRACK_OPTIONS.map((track) => (
                     <label
                       key={track}

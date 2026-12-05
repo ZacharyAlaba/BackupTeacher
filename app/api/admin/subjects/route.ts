@@ -51,6 +51,17 @@ function makeScheduleKey(name: string) {
   return name.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+function normalizeSubjectTracks(track: unknown): string | null {
+  const values = Array.isArray(track)
+    ? track.map((value) => String(value).trim().toUpperCase()).filter(Boolean)
+    : typeof track === "string"
+      ? track.split(/[,|]/).map((value) => value.trim().toUpperCase()).filter(Boolean)
+      : [];
+  const uniqueValues = Array.from(new Set(values));
+  if (uniqueValues.includes("ALL")) return "ALL";
+  return uniqueValues.length > 0 ? uniqueValues.join(",") : null;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -88,11 +99,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { name, gradeLevel, track } = await request.json();
-    const normalizedTrack = Array.isArray(track)
-      ? Array.from(new Set(track.map((value: string) => String(value).trim().toUpperCase()).filter(Boolean))).join(",")
-      : typeof track === "string"
-        ? Array.from(new Set(track.split(/[,|]/).map((value) => value.trim().toUpperCase()).filter(Boolean))).join(",")
-        : null;
+    const normalizedTrack = normalizeSubjectTracks(track);
 
     if (!name || !gradeLevel) {
       return NextResponse.json({ error: "Name and gradeLevel required" }, { status: 400 });
@@ -117,11 +124,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const { id, name, gradeLevel, track } = await request.json();
-    const normalizedTrack = Array.isArray(track)
-      ? Array.from(new Set(track.map((value: string) => String(value).trim().toUpperCase()).filter(Boolean))).join(",")
-      : typeof track === "string"
-        ? Array.from(new Set(track.split(/[,|]/).map((value) => value.trim().toUpperCase()).filter(Boolean))).join(",")
-        : null;
+    const normalizedTrack = normalizeSubjectTracks(track);
 
     if (!id) {
       return NextResponse.json({ error: "Subject ID required" }, { status: 400 });

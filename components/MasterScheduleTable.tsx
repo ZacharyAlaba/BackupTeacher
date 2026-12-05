@@ -1023,7 +1023,10 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
           .map((track) => track.trim().toUpperCase())
           .filter(Boolean);
         const sectionTrack = selectedSection.track?.trim().toUpperCase();
-        const matchesTrack = subjectTracks.length === 0 || subjectTracks.includes(sectionTrack || "");
+          const matchesTrack =
+            subjectTracks.length === 0 ||
+            subjectTracks.includes("ALL") ||
+            subjectTracks.includes(sectionTrack || "");
         return matchesGrade && matchesTrack;
       })
     : subjects.filter((subject) => subject.gradeLevel === selectedGrade);

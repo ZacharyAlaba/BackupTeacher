@@ -102,7 +102,11 @@ export async function POST(request: NextRequest) {
       .map((track) => track.trim().toUpperCase())
       .filter(Boolean);
     const sectionTrack = (section.track || "").trim().toUpperCase();
-    if (subjectTracks.length > 0 && !subjectTracks.includes(sectionTrack)) {
+    if (
+      subjectTracks.length > 0 &&
+      !subjectTracks.includes("ALL") &&
+      !subjectTracks.includes(sectionTrack)
+    ) {
       return NextResponse.json(
         { error: `${subject.name} is not assigned to the ${section.track} track` },
         { status: 400 }
