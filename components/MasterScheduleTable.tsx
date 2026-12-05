@@ -932,34 +932,34 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
 
   function getSubjectColor(subjectName: string) {
     const label = normalizeSubjectLabel(getSubjectDisplayLabel(subjectName));
-    if (label.includes("STAT")) return "bg-amber-300 text-black border-amber-500";
-    if (label.includes("PAGBASA")) return "bg-cyan-500 text-black border-cyan-700";
-    if (label.includes("HOPE") || label.includes("HRGP")) return "bg-violet-700 text-white border-violet-900";
-    if (label.includes("READING")) return "bg-rose-200 text-black border-rose-400";
-    if (label.includes("DRRR")) return "bg-pink-300 text-black border-pink-500";
-    if (label.includes("GENBIO") || label.includes("GENPHY")) return "bg-green-600 text-white border-green-800";
-    if (label === "PR" || label === "PR1") return "bg-red-600 text-white border-red-800";
-    if (label.includes("UCSP")) return "bg-lime-400 text-black border-lime-600";
-    if (label.includes("PHYSCI")) return "bg-red-700 text-white border-red-900";
+    if (label.includes("STAT")) return "bg-amber-100 text-slate-900 border-amber-300";
+    if (label.includes("PAGBASA")) return "bg-cyan-100 text-slate-900 border-cyan-300";
+    if (label.includes("HOPE") || label.includes("HRGP")) return "bg-violet-100 text-slate-900 border-violet-300";
+    if (label.includes("READING")) return "bg-blue-100 text-slate-900 border-blue-300";
+    if (label.includes("DRRR")) return "bg-teal-100 text-slate-900 border-teal-300";
+    if (label.includes("GENBIO") || label.includes("GENPHY")) return "bg-green-100 text-slate-900 border-green-300";
+    if (label === "PR" || label === "PR1") return "bg-indigo-100 text-slate-900 border-indigo-300";
+    if (label.includes("UCSP")) return "bg-lime-100 text-slate-900 border-lime-300";
+    if (label.includes("PHYSCI")) return "bg-sky-100 text-slate-900 border-sky-300";
     if (label.includes("FABM") || label.includes("FAM")) return "bg-amber-100 text-black border-amber-300";
-    if (label.includes("PERDEV")) return "bg-yellow-300 text-black border-yellow-500";
-    if (label.includes("MIL")) return "bg-sky-100 text-black border-sky-300";
-    if (label.includes("EAPP")) return "bg-green-700 text-white border-green-900";
-    if (label.includes("IMMERSION")) return "bg-teal-800 text-white border-teal-950";
-    if (label.includes("TRENDS")) return "bg-cyan-500 text-black border-cyan-700";
-    if (label.includes("CAREERADV")) return "bg-yellow-400 text-black border-yellow-600";
-    if (label.includes("CENIZA")) return "bg-yellow-600 text-black border-yellow-800";
-    if (label.includes("REYES")) return "bg-purple-600 text-white border-purple-900";
-    if (label.includes("3IS")) return "bg-red-800 text-white border-red-950";
-    if (label.includes("FBS")) return "bg-blue-950 text-white border-blue-950";
-    if (label.includes("BESR")) return "bg-amber-900 text-white border-amber-950";
-    if (label.includes("INTROTOWORLD")) return "bg-yellow-600 text-black border-yellow-800";
-    if (label.includes("EIM")) return "bg-slate-200 text-black border-slate-400";
-    if (label.includes("RESCAP")) return "bg-blue-600 text-white border-blue-800";
-    if (label.includes("NONOI")) return "bg-orange-300 text-black border-orange-500";
-    if (label.includes("CARAD")) return "bg-green-100 text-black border-green-300";
-    if (label.includes("BSI")) return "bg-yellow-300 text-black border-yellow-500";
-    return "bg-gradient-to-br from-indigo-500/40 to-purple-500/40 text-slate-100 border-indigo-400/50";
+    if (label.includes("PERDEV")) return "bg-yellow-100 text-slate-900 border-yellow-300";
+    if (label.includes("MIL")) return "bg-sky-100 text-slate-900 border-sky-300";
+    if (label.includes("EAPP")) return "bg-emerald-100 text-slate-900 border-emerald-300";
+    if (label.includes("IMMERSION")) return "bg-teal-100 text-slate-900 border-teal-300";
+    if (label.includes("TRENDS")) return "bg-cyan-100 text-slate-900 border-cyan-300";
+    if (label.includes("CAREERADV")) return "bg-yellow-100 text-slate-900 border-yellow-300";
+    if (label.includes("CENIZA")) return "bg-orange-100 text-slate-900 border-orange-300";
+    if (label.includes("REYES")) return "bg-purple-100 text-slate-900 border-purple-300";
+    if (label.includes("3IS")) return "bg-indigo-100 text-slate-900 border-indigo-300";
+    if (label.includes("FBS")) return "bg-blue-100 text-slate-900 border-blue-300";
+    if (label.includes("BESR")) return "bg-amber-100 text-slate-900 border-amber-300";
+    if (label.includes("INTROTOWORLD")) return "bg-yellow-100 text-slate-900 border-yellow-300";
+    if (label.includes("EIM")) return "bg-slate-100 text-slate-900 border-slate-300";
+    if (label.includes("RESCAP")) return "bg-blue-100 text-slate-900 border-blue-300";
+    if (label.includes("NONOI")) return "bg-orange-100 text-slate-900 border-orange-300";
+    if (label.includes("CARAD")) return "bg-green-100 text-slate-900 border-green-300";
+    if (label.includes("BSI")) return "bg-yellow-100 text-slate-900 border-yellow-300";
+    return "bg-indigo-100 text-slate-900 border-indigo-300";
   }
 
   function isSlotAllowedForSection(sectionName: string, timeSlot: TimeSlot) {
@@ -1453,7 +1453,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                     {fixedBreakStartTimes.has(timeSlot.startTime) ? (
                       <td
                         colSpan={uniqueDays.length}
-                        className="border border-slate-700 px-2 py-1.5 text-center text-[10px] font-semibold text-slate-950 bg-pink-300"
+                        className="border border-slate-700 px-2 py-1.5 text-center text-[10px] font-semibold text-slate-900 bg-sky-100"
                       >
                         {timeSlot.startTime === "09:45" ? "RECESS" : "LUNCH BREAK"}
                       </td>
@@ -1506,7 +1506,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                   }}
                                   aria-label="Remove teacher assignment"
                                   title="Remove teacher assignment"
-                                  className="text-[9px] px-1.5 py-0.5 bg-red-500/30 hover:bg-red-500/50 text-red-200 border border-red-400/30 rounded transition mt-1"
+                                  className="text-[9px] px-1.5 py-0.5 bg-slate-900/10 hover:bg-slate-900/20 text-slate-800 border border-slate-900/20 rounded transition mt-1"
                                 >
                                   Remove teacher
                                 </button>
@@ -1534,7 +1534,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                   }}
                                   aria-label="Remove teacher assignment"
                                   title="Remove teacher assignment"
-                                  className="text-[9px] px-1.5 py-0.5 bg-red-500/30 hover:bg-red-500/50 text-red-200 border border-red-400/30 rounded transition mt-1"
+                                  className="text-[9px] px-1.5 py-0.5 bg-slate-900/10 hover:bg-slate-900/20 text-slate-800 border border-slate-900/20 rounded transition mt-1"
                                 >
                                   Remove teacher
                                 </button>
@@ -1581,7 +1581,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                           ) : visiblePrefill ? (
                             visiblePrefill.disableClick ? (
                               <div
-                                className={`w-full h-full rounded ${visiblePrefill.bg || "bg-slate-600"} ${visiblePrefill.textColor || "text-white"} p-1 flex items-center justify-center text-[10px] font-semibold text-center leading-tight cursor-default`}
+                                className={`w-full h-full rounded border p-1 flex items-center justify-center text-[10px] font-semibold text-center leading-tight cursor-default ${getSubjectColor(visiblePrefill.label)}`}
                               >
                                 {getCurrentPrefillLabel(visiblePrefill.label, section.gradeLevel)}
                               </div>
@@ -1595,7 +1595,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                     const subjectId = findSubjectIdForPrefill(visiblePrefill.label, section.gradeLevel);
                                     openAssignModal(section.id, slot.id, subjectId, visiblePrefill.label);
                                   }}
-                                  className={`h-full w-full rounded ${visiblePrefill.bg || "bg-slate-600"} ${visiblePrefill.textColor || "text-white"} p-1 pr-5 flex items-center justify-center text-[10px] font-semibold text-center leading-tight`}
+                                  className={`h-full w-full rounded border p-1 pr-5 flex items-center justify-center text-[10px] font-semibold text-center leading-tight ${getSubjectColor(visiblePrefill.label)}`}
                                   title="Click to save this subject and assign a teacher"
                                 >
                                   {getCurrentPrefillLabel(visiblePrefill.label, section.gradeLevel)}
@@ -1609,7 +1609,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                   }}
                                   aria-label={`Remove ${visiblePrefill.label} from this slot`}
                                   title="Remove subject"
-                                  className="absolute right-1 top-1 rounded px-1 text-sm font-bold leading-none text-white hover:bg-black/30"
+                                  className="absolute right-1 top-1 rounded px-1 text-sm font-bold leading-none text-slate-700 hover:bg-slate-900/10"
                                 >
                                   ×
                                 </button>
