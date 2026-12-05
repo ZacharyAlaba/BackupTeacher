@@ -13,7 +13,6 @@ import {
   Clock,
   BarChart3,
   LogOut,
-  ShieldAlert,
   MapPin,
   Moon,
   Sun,
@@ -32,7 +31,6 @@ export default function AdminSidebar() {
     { label: "Sections", href: "/admin/sections", icon: Building2, color: "text-yellow-400" },
     { label: "Rooms", href: "/admin/rooms", icon: MapPin, color: "text-teal-400" },
     { label: "Students", href: "/admin/students", icon: GraduationCap, color: "text-cyan-400" },
-    { label: "Conflicts", href: "/admin/conflicts", icon: ShieldAlert, color: "text-orange-400" },
   ];
 
   const settingsItems: { label: string; href: string; icon: LucideIcon; color: string }[] = [
