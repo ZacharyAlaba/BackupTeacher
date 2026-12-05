@@ -67,12 +67,18 @@ model Teacher {
   updatedAt       DateTime         @updatedAt
 }
 
+enum StudentStatus {
+  ACTIVE
+  GRADUATED
+}
+
 model Student {
   id              String           @id @default(cuid())
   userId          String           @unique
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   studentId       String           @unique
   gradeLevel      String           // G11 or G12
+  status          StudentStatus    @default(ACTIVE)
   sectionId       String
   section         Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   dateOfBirth     DateTime?

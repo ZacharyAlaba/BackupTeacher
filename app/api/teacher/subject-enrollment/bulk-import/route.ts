@@ -188,6 +188,10 @@ export async function POST(request: Request) {
           }
         }
 
+        if (student.status !== "ACTIVE") {
+          throw new Error("Graduated students cannot be enrolled in active subjects");
+        }
+
         const existing = await prisma.subjectStudent.findFirst({
           where: {
             studentId: student.id,

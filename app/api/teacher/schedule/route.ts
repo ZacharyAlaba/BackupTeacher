@@ -792,7 +792,9 @@ export async function GET() {
       const allTimeSlots = await prisma.timeSlot.findMany({ orderBy: [{ day: "asc" }, { startTime: "asc" }] });
 
       const isPrefillSection = findImagePrefillEntries(student.section.name).length > 0;
-      if (schedule.length === 0 || isPrefillSection) {
+      if (student.status === "GRADUATED") {
+        schedule = [];
+      } else if (schedule.length === 0 || isPrefillSection) {
         const fallbackSchedule = await buildFallbackStudentSchedule(student);
         const assignedBlocks = new Map(
           schedule.map((block) => [
@@ -815,6 +817,7 @@ export async function GET() {
         name: student.user.name,
         email: student.user.email,
         gradeLevel: student.gradeLevel,
+        status: student.status,
         section,
         dateOfBirth: student.dateOfBirth?.toISOString().split("T")[0] ?? null,
         gender: student.gender,

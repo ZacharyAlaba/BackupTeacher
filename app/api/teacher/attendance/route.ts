@@ -48,6 +48,7 @@ export async function GET() {
             section: {
               include: {
                 students: {
+                  where: { status: "ACTIVE" },
                   include: {
                     user: {
                       select: {
@@ -215,7 +216,10 @@ export async function POST(request: NextRequest) {
     }
 
     const studentIds = attendanceRecords.map((entry) => entry?.studentId).filter(Boolean);
-    const students = await prisma.student.findMany({ where: { id: { in: studentIds }, sectionId }, select: { id: true } });
+    const students = await prisma.student.findMany({
+      where: { id: { in: studentIds }, sectionId, status: "ACTIVE" },
+      select: { id: true },
+    });
     if (students.length !== new Set(studentIds).size) {
       return NextResponse.json({ message: "One or more students were not found in this section" }, { status: 404 });
     }

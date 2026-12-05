@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
       prisma.section.count(),
       prisma.timeSlot.count(),
       prisma.scheduleBlock.count(),
-      prisma.student.count(),
+      prisma.student.count({ where: { status: "ACTIVE" } }),
     ]);
 
     return NextResponse.json({

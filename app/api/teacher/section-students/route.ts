@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
 
     // Get all students in section
     const allStudents = await prisma.student.findMany({
-      where: { sectionId },
+      where: { sectionId, status: "ACTIVE" },
       include: {
         user: {
           select: {

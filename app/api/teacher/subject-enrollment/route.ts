@@ -48,6 +48,7 @@ export async function GET(request: NextRequest) {
     const sectionStudents = await prisma.student.findMany({
       where: {
         sectionId,
+        status: "ACTIVE",
       },
       include: {
         user: {
@@ -157,6 +158,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Student not found" },
         { status: 404 }
+      );
+    }
+
+    if (student.status !== "ACTIVE") {
+      return NextResponse.json(
+        { error: "Graduated students cannot be enrolled in active subjects" },
+        { status: 400 }
       );
     }
 

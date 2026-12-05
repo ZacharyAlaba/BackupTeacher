@@ -17,6 +17,7 @@ interface Student {
   name: string;
   email: string;
   gradeLevel: string;
+  status: "ACTIVE" | "GRADUATED";
   sectionId: string;
   section: Section;
   createdAt: string;
@@ -46,6 +47,7 @@ export default function StudentsPage() {
   });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "GRADUATED">("ACTIVE");
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImporting, setBulkImporting] = useState(false);
@@ -244,9 +246,12 @@ export default function StudentsPage() {
   }
 
   const filteredStudents = students.filter((student) =>
-    student.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    student.email.toLowerCase().includes(searchTerm.toLowerCase())
+    (statusFilter === "ALL" || student.status === statusFilter) &&
+    (
+      student.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      student.email.toLowerCase().includes(searchTerm.toLowerCase())
+    )
   );
 
   if (status === "loading" || loading) {
@@ -273,14 +278,35 @@ export default function StudentsPage() {
         </div>
 
         {/* Search and Add Button */}
-        <div className="flex gap-4 mb-8">
+        <div className="flex flex-wrap gap-4 mb-8">
           <input
             type="text"
             placeholder="Search by Student ID, Name, or Email..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="flex-1 px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+            className="min-w-[220px] flex-1 px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
           />
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value === "ALL" || value === "ACTIVE" || value === "GRADUATED") {
+                setStatusFilter(value);
+              }
+            }}
+            className="rounded-lg border border-slate-600 bg-slate-700 px-4 py-2 text-white"
+            aria-label="Filter students by status"
+          >
+            <option value="ACTIVE">Active students</option>
+            <option value="GRADUATED">Graduated students</option>
+            <option value="ALL">All students</option>
+          </select>
+          <button
+            onClick={() => router.push("/admin/students/rollover")}
+            className="rounded-lg bg-purple-600 px-5 py-2 font-medium text-white hover:bg-purple-700"
+          >
+            Year-End Rollover
+          </button>
           <button
             onClick={() => {
               setFormData({
@@ -604,13 +630,14 @@ export default function StudentsPage() {
         {/* Students Table */}
         <div className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed">
+            <table className="w-full min-w-[900px] table-fixed">
               <colgroup>
-                <col className="w-[16%]" />
+                <col className="w-[14%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
+                <col className="w-[25%]" />
+                <col className="w-[7%]" />
                 <col className="w-[12%]" />
-                <col className="w-[12%]" />
-                <col className="w-[30%]" />
-                <col className="w-[8%]" />
                 <col className="w-[10%]" />
                 <col className="w-[12%]" />
               </colgroup>
@@ -622,13 +649,14 @@ export default function StudentsPage() {
                   <th className="whitespace-nowrap px-2 py-2 text-left text-xs font-semibold text-slate-300">Email</th>
                   <th className="whitespace-nowrap px-2 py-2 text-left text-xs font-semibold text-slate-300">Grade</th>
                   <th className="whitespace-nowrap px-2 py-2 text-left text-xs font-semibold text-slate-300">Section</th>
+                  <th className="whitespace-nowrap px-2 py-2 text-left text-xs font-semibold text-slate-300">Status</th>
                   <th className="whitespace-nowrap px-2 py-2 text-right text-xs font-semibold text-slate-300">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-700">
                 {filteredStudents.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-8 text-center text-slate-400">
+                    <td colSpan={8} className="px-6 py-8 text-center text-slate-400">
                       No students found
                     </td>
                   </tr>
@@ -641,6 +669,11 @@ export default function StudentsPage() {
                       <td className="px-2 py-3 text-xs text-slate-300 break-all">{student.email}</td>
                       <td className="whitespace-nowrap px-2 py-3 text-xs text-slate-300">{student.gradeLevel}</td>
                       <td className="px-2 py-3 text-xs text-slate-300">{student.section.name}</td>
+                      <td className="whitespace-nowrap px-2 py-3 text-xs">
+                        <span className={student.status === "ACTIVE" ? "text-emerald-300" : "text-slate-400"}>
+                          {student.status === "ACTIVE" ? "Active" : "Graduated"}
+                        </span>
+                      </td>
                       <td className="whitespace-nowrap px-2 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
@@ -668,8 +701,16 @@ export default function StudentsPage() {
         {/* Stats */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-4 bg-slate-800 rounded-lg border border-slate-700">
-            <p className="text-slate-400 text-sm">Total Students</p>
+            <p className="text-slate-400 text-sm">Student Records</p>
             <p className="text-3xl font-bold text-white mt-2">{students.length}</p>
+          </div>
+          <div className="p-4 bg-slate-800 rounded-lg border border-slate-700">
+            <p className="text-slate-400 text-sm">Active Students</p>
+            <p className="text-3xl font-bold text-white mt-2">{students.filter((student) => student.status === "ACTIVE").length}</p>
+          </div>
+          <div className="p-4 bg-slate-800 rounded-lg border border-slate-700">
+            <p className="text-slate-400 text-sm">Graduated Students</p>
+            <p className="text-3xl font-bold text-white mt-2">{students.filter((student) => student.status === "GRADUATED").length}</p>
           </div>
         </div>
       </div>

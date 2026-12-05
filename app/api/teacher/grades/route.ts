@@ -29,6 +29,7 @@ export async function GET() {
             section: {
               include: {
                 students: {
+                  where: { status: "ACTIVE" },
                   include: {
                     user: {
                       select: {
@@ -148,6 +149,7 @@ export async function POST(request: NextRequest) {
       where: {
         id: studentId,
         sectionId,
+        status: "ACTIVE",
       },
     });
 

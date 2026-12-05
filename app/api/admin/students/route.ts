@@ -40,6 +40,7 @@ export async function GET() {
       name: student.user.name,
       email: student.user.email,
       gradeLevel: student.gradeLevel,
+      status: student.status,
       sectionId: student.sectionId,
       section: student.section,
       createdAt: student.createdAt,
