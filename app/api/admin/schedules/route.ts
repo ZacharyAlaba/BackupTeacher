@@ -179,9 +179,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Create every slot in the group in a single transaction: all-or-nothing.
-    const createdSchedules = await prisma.$transaction(
-      timeSlotIds.map((timeSlotId) =>
-        prisma.scheduleBlock.create({
+    const createdSchedules = await prisma.$transaction(async (transaction) => {
+      const created = [];
+      for (const timeSlotId of timeSlotIds) {
+        created.push(await transaction.scheduleBlock.create({
           data: {
             teacherId,
             subjectId,
@@ -202,9 +203,21 @@ export async function POST(request: NextRequest) {
             timeSlot: true,
             roomRecord: true,
           },
-        })
-      )
-    );
+        }));
+      }
+
+      await transaction.subjectPlacement.updateMany({
+        where: {
+          sectionId,
+          timeSlotId: { in: timeSlotIds },
+          subjectId,
+          isRemoved: false,
+        },
+        data: { isRemoved: true },
+      });
+
+      return created;
+    });
 
     return NextResponse.json(
       createdSchedules.length === 1 ? createdSchedules[0] : createdSchedules,
@@ -282,6 +295,13 @@ export async function DELETE(request: NextRequest) {
         return null;
       }
 
+      const affectedSchedules = await transaction.scheduleBlock.findMany({
+        where: {
+          sectionId: selectedSchedule.sectionId,
+          subjectId: selectedSchedule.subjectId,
+        },
+        select: { timeSlotId: true },
+      });
       const attendance = await transaction.attendanceRecord.deleteMany({
         where: {
           sectionId: selectedSchedule.sectionId,
@@ -294,6 +314,26 @@ export async function DELETE(request: NextRequest) {
           subjectId: selectedSchedule.subjectId,
         },
       });
+
+      for (const schedule of affectedSchedules) {
+        await transaction.subjectPlacement.upsert({
+          where: {
+            sectionId_timeSlotId: {
+              sectionId: selectedSchedule.sectionId,
+              timeSlotId: schedule.timeSlotId,
+            },
+          },
+          create: {
+            sectionId: selectedSchedule.sectionId,
+            subjectId: selectedSchedule.subjectId,
+            timeSlotId: schedule.timeSlotId,
+          },
+          update: {
+            subjectId: selectedSchedule.subjectId,
+            isRemoved: false,
+          },
+        });
+      }
 
       return {
         deletedSchedules: schedules.count,

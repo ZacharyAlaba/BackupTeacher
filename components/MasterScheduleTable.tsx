@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface TimeSlot {
@@ -45,6 +45,15 @@ interface Subject {
   track?: string | null;
 }
 
+interface SubjectPlacement {
+  id: string;
+  sectionId: string;
+  timeSlotId: string;
+  subject: { id: string; name: string } | null;
+  isDefault: boolean;
+  isRemoved: boolean;
+}
+
 interface RoomItem {
   id: string;
   name: string;
@@ -53,6 +62,7 @@ interface RoomItem {
 
 export default function MasterScheduleTable({ onSchedulesUpdate }: MasterScheduleTableProps) {
   const [schedules, setSchedules] = useState<ScheduleBlock[]>([]);
+  const [subjectPlacements, setSubjectPlacements] = useState<SubjectPlacement[]>([]);
   const [sections, setSections] = useState<Section[]>([]);
   const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
   const [selectedGrade, setSelectedGrade] = useState("G11");
@@ -68,19 +78,26 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
   const [subjectReadOnly, setSubjectReadOnly] = useState(false);
   const [selectedTeacher, setSelectedTeacher] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
+  const [savedSubjectId, setSavedSubjectId] = useState("");
+  const [savingSubject, setSavingSubject] = useState(false);
   const [prefillLabel, setPrefillLabel] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const prefillSeeded = useRef(false);
+  const buildPrefillDefaults = useRef<
+    () => { sectionId: string; timeSlotId: string; subjectId: string }[]
+  >(() => []);
 
   const loadData = useCallback(async () => {
     try {
-      const [schedulesRes, sectionsRes, timeSlotsRes, teachersRes, subjectsRes, roomsRes] = await Promise.all([
+      const [schedulesRes, sectionsRes, timeSlotsRes, teachersRes, subjectsRes, roomsRes, placementsRes] = await Promise.all([
         fetch("/api/admin/schedules", { cache: "no-store" }),
         fetch("/api/admin/sections", { cache: "no-store" }),
         fetch("/api/admin/time-slots", { cache: "no-store" }),
         fetch("/api/admin/teachers", { cache: "no-store" }),
         fetch("/api/admin/subjects", { cache: "no-store" }),
         fetch("/api/admin/rooms", { cache: "no-store" }),
+        fetch("/api/admin/subject-placements", { cache: "no-store" }),
       ]);
 
       if (schedulesRes.ok) {
@@ -93,6 +110,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
       if (teachersRes.ok) setTeachers(await teachersRes.json());
       if (subjectsRes.ok) setSubjects(await subjectsRes.json());
       if (roomsRes.ok) setRooms(await roomsRes.json());
+      if (placementsRes.ok) setSubjectPlacements(await placementsRes.json());
     } catch (error) {
       console.error("Failed to load data:", error);
     } finally {
@@ -170,6 +188,12 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
   function getScheduleForSlot(sectionId: string, timeSlotId: string): ScheduleBlock | undefined {
     return schedules.find(
       s => s.section.id === sectionId && s.timeSlot.id === timeSlotId
+    );
+  }
+
+  function getPlacementForSlot(sectionId: string, timeSlotId: string): SubjectPlacement | undefined {
+    return subjectPlacements.find(
+      (placement) => placement.sectionId === sectionId && placement.timeSlotId === timeSlotId
     );
   }
 
@@ -973,12 +997,13 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
 
   function openAssignModal(sectionId: string, timeSlotId: string, subjectId?: string, label?: string) {
     const existingSchedule = getScheduleForSlot(sectionId, timeSlotId);
+    const existingPlacement = getPlacementForSlot(sectionId, timeSlotId);
 
     setSelectedSlot({ sectionId, timeSlotId });
     setShowModal(true);
     setError("");
     setSuccess("");
-    setSubjectReadOnly(Boolean(existingSchedule || label));
+    setSubjectReadOnly(Boolean(existingSchedule));
 
     if (existingSchedule) {
       setModalAssignmentLock({
@@ -987,22 +1012,22 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
       });
       setSelectedTeacher(existingSchedule.teacher.id);
       setSelectedSubject(existingSchedule.subject.id);
+      setSavedSubjectId(existingSchedule.subject.id);
       setPrefillLabel(existingSchedule.subject.name);
       return;
     }
 
     setModalAssignmentLock(null);
     setSelectedTeacher("");
-    setPrefillLabel(label || "");
+    setPrefillLabel(label || existingPlacement?.subject?.name || "");
 
-    // Try to find subject ID
-    let finalSubjectId = subjectId;
+    let finalSubjectId = existingPlacement?.subject?.id || subjectId;
     if (!finalSubjectId && label) {
-      // Retry with the label if subjectId wasn't found
       finalSubjectId = findSubjectIdForPrefill(label, selectedSection?.gradeLevel);
     }
 
     setSelectedSubject(finalSubjectId || "");
+    setSavedSubjectId(existingPlacement?.subject?.id || "");
   }
 
   const selectedSection = selectedSlot
@@ -1023,16 +1048,152 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
           .map((track) => track.trim().toUpperCase())
           .filter(Boolean);
         const sectionTrack = selectedSection.track?.trim().toUpperCase();
-          const matchesTrack =
-            subjectTracks.length === 0 ||
-            subjectTracks.includes("ALL") ||
-            subjectTracks.includes(sectionTrack || "");
+        const matchesTrack =
+          subjectTracks.length === 0 ||
+          subjectTracks.includes("ALL") ||
+          subjectTracks.includes(sectionTrack || "");
         return matchesGrade && matchesTrack;
       })
     : subjects.filter((subject) => subject.gradeLevel === selectedGrade);
 
   const availableTeachers = teachers;
   const availableRooms = rooms.filter((room) => room.sectionId === selectedSlot?.sectionId);
+
+  buildPrefillDefaults.current = () =>
+    sections.flatMap((section) =>
+      timeSlots.flatMap((timeSlot) => {
+        const prefill = getImagePrefill(
+          section.scheduleKey || section.name,
+          timeSlot.day,
+          timeSlot.startTime
+        );
+        if (!prefill || prefill.disableClick) return [];
+
+        const subjectId = findSubjectIdForPrefill(prefill.label, section.gradeLevel);
+        const subject = subjects.find((item) => item.id === subjectId);
+        const subjectTracks = (subject?.track || "")
+          .split(/[,|]/)
+          .map((track) => track.trim().toUpperCase())
+          .filter(Boolean);
+        const sectionTrack = section.track.trim().toUpperCase();
+        const matchesSection =
+          subject?.gradeLevel === section.gradeLevel &&
+          (subjectTracks.length === 0 ||
+            subjectTracks.includes("ALL") ||
+            subjectTracks.includes(sectionTrack));
+        return subjectId && matchesSection
+          ? [{ sectionId: section.id, timeSlotId: timeSlot.id, subjectId }]
+          : [];
+      })
+    );
+
+  useEffect(() => {
+    if (loading || prefillSeeded.current || sections.length === 0 || timeSlots.length === 0 || subjects.length === 0) {
+      return;
+    }
+
+    prefillSeeded.current = true;
+    const defaults = buildPrefillDefaults.current();
+
+    void (async () => {
+      try {
+        if (defaults.length > 0) {
+          const seedResponse = await fetch("/api/admin/subject-placements", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ defaults }),
+          });
+          if (!seedResponse.ok) {
+            const result = await seedResponse.json();
+            throw new Error(result.error || "Failed to make existing subjects editable");
+          }
+        }
+
+        const response = await fetch("/api/admin/subject-placements", { cache: "no-store" });
+        if (!response.ok) {
+          const result = await response.json();
+          throw new Error(result.error || "Failed to load subject placements");
+        }
+        setSubjectPlacements(await response.json());
+      } catch (error) {
+        console.error("Failed to initialize subject placements:", error);
+        setError(error instanceof Error ? error.message : "Failed to initialize subject placements");
+      }
+    })();
+  }, [loading, sections, timeSlots, subjects]);
+
+  async function saveSubjectPlacement(subjectId: string) {
+    if (!selectedSlot || !subjectId) {
+      setError("Select a subject before saving it to the schedule");
+      return;
+    }
+
+    setSavingSubject(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/subject-placements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sectionId: selectedSlot.sectionId,
+          timeSlotId: selectedSlot.timeSlotId,
+          subjectId,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error || "Failed to save subject");
+        return;
+      }
+
+      setSubjectPlacements((current) => [
+        ...current.filter(
+          (placement) =>
+            placement.sectionId !== result.sectionId ||
+            placement.timeSlotId !== result.timeSlotId
+        ),
+        result,
+      ]);
+      setSavedSubjectId(subjectId);
+      setSuccess(`${result.subject?.name || "Subject"} saved. Select a teacher to finish the assignment.`);
+    } catch (error) {
+      console.error("Failed to save subject placement:", error);
+      setError("Failed to save subject");
+    } finally {
+      setSavingSubject(false);
+    }
+  }
+
+  async function handleSaveSubjectPlacement() {
+    await saveSubjectPlacement(selectedSubject);
+  }
+
+  async function handleRemoveSubjectPlacement(sectionId: string, timeSlotId: string, hideDefault: boolean) {
+    try {
+      const query = new URLSearchParams({
+        sectionId,
+        timeSlotId,
+        hideDefault: String(hideDefault),
+      });
+      const response = await fetch(`/api/admin/subject-placements?${query}`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error || "Failed to remove subject");
+        return;
+      }
+
+      const refreshResponse = await fetch("/api/admin/subject-placements", { cache: "no-store" });
+      if (!refreshResponse.ok) {
+        const refreshResult = await refreshResponse.json();
+        throw new Error(refreshResult.error || "Failed to refresh subject placements");
+      }
+      setSubjectPlacements(await refreshResponse.json());
+      setSuccess("Subject removed from this schedule slot.");
+    } catch (error) {
+      console.error("Failed to remove subject placement:", error);
+      setError(error instanceof Error ? error.message : "Failed to remove subject");
+    }
+  }
 
   async function handleAssign() {
     if (isLockedAssignment) {
@@ -1045,34 +1206,15 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
       return;
     }
 
-    if (!selectedSubject) {
-      setError("No subject assigned to this slot. Please select a slot with a subject.");
+    if (!selectedSubject || savedSubjectId !== selectedSubject) {
+      setError("Save the subject to this slot before selecting a teacher");
       return;
     }
 
     try {
       const sectionRoom = availableRooms[0] || null;
-      const matchingSlotIds = timeSlots
-        .filter((timeSlot) => {
-          const prefill = getImagePrefill(
-            selectedSection?.scheduleKey || selectedSection?.name || "",
-            timeSlot.day,
-            timeSlot.startTime
-          );
-          return prefill && findSubjectIdForPrefill(prefill.label, selectedSection?.gradeLevel) === selectedSubject;
-        })
-        .filter((timeSlot) => {
-          const existing = getScheduleForSlot(selectedSlot.sectionId, timeSlot.id);
-          return !existing;
-        })
-        .map((timeSlot) => timeSlot.id);
+      const matchingSlotIds = [selectedSlot.timeSlotId];
 
-      if (!matchingSlotIds.includes(selectedSlot.timeSlotId)) {
-        matchingSlotIds.unshift(selectedSlot.timeSlotId);
-      }
-
-      // Assign all matching day slots in a single atomic request: if any day in the
-      // group conflicts, none of the slots are created (no more partial assignments).
       const response = await fetch("/api/admin/schedules", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1096,11 +1238,19 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
         const updatedSchedules = [...schedules, ...createdScheduleList];
         setSchedules(updatedSchedules);
         onSchedulesUpdate?.(updatedSchedules);
-        setSuccess(`Teacher assigned to ${matchingSlotIds.length} matching subject slot(s)!`);
+        setSubjectPlacements((current) =>
+          current.filter(
+            (placement) =>
+              placement.sectionId !== selectedSlot.sectionId ||
+              !matchingSlotIds.includes(placement.timeSlotId)
+          )
+        );
+        setSuccess(`Teacher assigned to ${matchingSlotIds.length} subject slot(s)!`);
         setShowModal(false);
         setSelectedSlot(null);
         setSelectedTeacher("");
         setSelectedSubject("");
+        setSavedSubjectId("");
         setPrefillLabel("");
       } else {
         const data = await response.json();
@@ -1312,6 +1462,8 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                       );
                       const schedule = slot ? getScheduleForSlot(section.id, slot.id) : null;
                       const prefill = slot ? getImagePrefill(section.scheduleKey || section.name, day, slot.startTime) : null;
+                      const placement = slot ? getPlacementForSlot(section.id, slot.id) : null;
+                      const visiblePrefill = placement?.isRemoved ? null : prefill;
                       const slotAllowed = slot && isSlotAllowedForSection(section.scheduleKey || section.name, slot);
                       const isBreakSlot = prefill?.disableClick === true;
 
@@ -1323,8 +1475,12 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                           } ${
                             schedule
                               ? "bg-gradient-to-br from-indigo-500/30 to-purple-500/30 cursor-default"
+                              : placement && !placement.isRemoved && placement.subject
+                              ? "bg-slate-800/70 hover:bg-slate-700/60 cursor-pointer"
                               : isBreakSlot
                               ? "bg-slate-800/30 cursor-default"
+                              : visiblePrefill
+                              ? "bg-slate-800/70 hover:bg-slate-700/60 cursor-pointer"
                               : rowIndex % 2 === 0
                               ? "bg-slate-800/50 hover:bg-slate-700/50 cursor-pointer"
                               : "bg-slate-800/70 hover:bg-slate-700/60 cursor-pointer"
@@ -1381,26 +1537,80 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                                 </button>
                               </div>
                             )
-                          ) : prefill ? (
-                            prefill.disableClick ? (
-                              <div
-                                className={`w-full h-full rounded ${prefill.bg || "bg-slate-600"} ${prefill.textColor || "text-white"} p-1 flex items-center justify-center text-[10px] font-semibold text-center leading-tight cursor-default`}
-                              >
-                                {getCurrentPrefillLabel(prefill.label, section.gradeLevel)}
-                              </div>
-                            ) : (
+                          ) : placement && !placement.isRemoved && placement.subject ? (
+                            <div className={`relative flex h-full w-full items-center rounded border p-1 ${getSubjectColor(placement.subject.name)}`}>
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (!slot) return;
-                                  const subjectId = findSubjectIdForPrefill(prefill.label, section.gradeLevel);
-                                  openAssignModal(section.id, slot.id, subjectId, prefill.label);
+                                  openAssignModal(
+                                    section.id,
+                                    slot.id,
+                                    placement.subject?.id,
+                                    placement.subject?.name
+                                  );
                                 }}
-                                className={`w-full h-full rounded ${prefill.bg || "bg-slate-600"} ${prefill.textColor || "text-white"} p-1 flex items-center justify-center text-[10px] font-semibold text-center leading-tight`}
+                                className="flex-1 px-3 text-center text-[10px] font-semibold leading-tight"
+                                title="Click to assign a teacher or change this subject"
                               >
-                                {getCurrentPrefillLabel(prefill.label, section.gradeLevel)}
+                                {placement.subject.name}
+                                <span className="mt-1 block text-[9px] opacity-70">Teacher not assigned</span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (!slot) return;
+                                  void handleRemoveSubjectPlacement(
+                                    section.id,
+                                    slot.id,
+                                    placement.isDefault
+                                  );
+                                }}
+                                aria-label={`Remove ${placement.subject.name} from this slot`}
+                                title="Remove subject"
+                                className="absolute right-1 top-1 rounded px-1 text-sm font-bold leading-none hover:bg-black/20"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ) : visiblePrefill ? (
+                            visiblePrefill.disableClick ? (
+                              <div
+                                className={`w-full h-full rounded ${visiblePrefill.bg || "bg-slate-600"} ${visiblePrefill.textColor || "text-white"} p-1 flex items-center justify-center text-[10px] font-semibold text-center leading-tight cursor-default`}
+                              >
+                                {getCurrentPrefillLabel(visiblePrefill.label, section.gradeLevel)}
+                              </div>
+                            ) : (
+                              <div className="relative h-full w-full">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!slot) return;
+                                    const subjectId = findSubjectIdForPrefill(visiblePrefill.label, section.gradeLevel);
+                                    openAssignModal(section.id, slot.id, subjectId, visiblePrefill.label);
+                                  }}
+                                  className={`h-full w-full rounded ${visiblePrefill.bg || "bg-slate-600"} ${visiblePrefill.textColor || "text-white"} p-1 pr-5 flex items-center justify-center text-[10px] font-semibold text-center leading-tight`}
+                                  title="Click to save this subject and assign a teacher"
+                                >
+                                  {getCurrentPrefillLabel(visiblePrefill.label, section.gradeLevel)}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!slot) return;
+                                    void handleRemoveSubjectPlacement(section.id, slot.id, true);
+                                  }}
+                                  aria-label={`Remove ${visiblePrefill.label} from this slot`}
+                                  title="Remove subject"
+                                  className="absolute right-1 top-1 rounded px-1 text-sm font-bold leading-none text-white hover:bg-black/30"
+                                >
+                                  ×
+                                </button>
+                              </div>
                             )
                           ) : slotAllowed ? (
                             // show a centered plus button for empty cells — click to open assign modal
@@ -1466,6 +1676,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                   setModalAssignmentLock(null);
                   setSubjectReadOnly(false);
                   setSelectedSubject("");
+                  setSavedSubjectId("");
                   setSelectedTeacher("");
                   setPrefillLabel("");
                   setError("");
@@ -1498,7 +1709,15 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                 ) : availableSubjects.length > 0 ? (
                   <select
                     value={selectedSubject}
-                    onChange={(e) => setSelectedSubject(e.target.value)}
+                    disabled={savingSubject}
+                    onChange={(e) => {
+                      const subjectId = e.target.value;
+                      setSelectedSubject(subjectId);
+                      setSelectedTeacher("");
+                      if (subjectId && subjectId !== savedSubjectId) {
+                        void saveSubjectPlacement(subjectId);
+                      }
+                    }}
                     className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
                     <option value="">Select subject...</option>
@@ -1535,9 +1754,16 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                   <select
                     value={selectedTeacher}
                     onChange={(e) => setSelectedTeacher(e.target.value)}
+                    disabled={!selectedSubject || savedSubjectId !== selectedSubject}
                     className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
-                    <option value="">Select teacher...</option>
+                    <option value="">
+                      {!selectedSubject
+                        ? "Select a subject first..."
+                        : savedSubjectId !== selectedSubject
+                          ? "Save the subject first..."
+                          : "Select teacher..."}
+                    </option>
                     {availableTeachers.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.user.name}
@@ -1554,6 +1780,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                     setSelectedSlot(null);
                     setModalAssignmentLock(null);
                     setSelectedSubject("");
+                    setSavedSubjectId("");
                     setSelectedTeacher("");
                     setPrefillLabel("");
                     setError("");
@@ -1562,17 +1789,23 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                 >
                   Cancel
                 </button>
-                <button
-                  onClick={handleAssign}
-                  disabled={isLockedAssignment}
-                  className={`flex-1 px-4 py-2 rounded-lg font-medium transition ${
-                    isLockedAssignment
-                      ? "bg-slate-600 text-slate-300 cursor-not-allowed"
-                      : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                  }`}
-                >
-                  {isLockedAssignment ? "Locked" : "Assign"}
-                </button>
+                {savedSubjectId !== selectedSubject && !isLockedAssignment ? (
+                  <button
+                    onClick={handleSaveSubjectPlacement}
+                    disabled={!selectedSubject || savingSubject}
+                    className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-slate-300"
+                  >
+                    {savingSubject ? "Saving..." : "Save Subject"}
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleAssign}
+                    disabled={isLockedAssignment || !selectedTeacher}
+                    className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-slate-300"
+                  >
+                    {isLockedAssignment ? "Locked" : "Assign Teacher"}
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -109,7 +109,10 @@ Schedule/
 - **Subject**: Subjects for G11 and G12
 - **Section**: Class sections (ABM, HUMSS, etc.)
 - **TimeSlot**: Time periods for scheduling
+- **SubjectPlacement**: A subject placed in a section/time slot before a teacher is assigned
 - **ScheduleBlock**: Teacher assignments to subjects
+
+The schedule builder saves a subject placement first. Assigning a teacher converts that placement into a schedule block; removing the teacher assignment restores the subject placement.
 
 ## Deployment to Vercel
 
@@ -133,7 +136,8 @@ Schedule/
    - Deploy
 
 3. **Database behavior on deploy**:
-   - If `DATABASE_URL` is configured, deployment runs `prisma db push` automatically before `next build`.
+   - To sync schema changes during deployment, set `RUN_DB_PUSH_ON_BUILD=true` with a configured `DATABASE_URL`.
+   - Otherwise, run `npx prisma db push` against the intended database before using the updated scheduler.
    - If `DATABASE_URL` is missing or still a placeholder, database sync is skipped and the app deploys in demo/fallback mode.
 
 4. **First login (demo mode)**:

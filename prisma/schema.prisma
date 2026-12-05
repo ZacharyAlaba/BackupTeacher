@@ -77,6 +77,7 @@ model Subject {
   gradeLevel     String           // G11 or G12
   track          String?          // ABM, HUMSS, STEM, etc.
   scheduleBlocks ScheduleBlock[]
+  subjectPlacements SubjectPlacement[]
   gradeRecords   GradeRecord[]
   attendanceRecords AttendanceRecord[]
   qualifications TeacherQualification[]
@@ -91,6 +92,7 @@ model TimeSlot {
   startTime      String           // HH:MM format
   endTime        String           // HH:MM format
   scheduleBlocks ScheduleBlock[]
+  subjectPlacements SubjectPlacement[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 }
@@ -102,6 +104,7 @@ model Section {
   gradeLevel     String           // G11 or G12
   track          String           // ABM, HUMSS, STEM, etc.
   scheduleBlocks ScheduleBlock[]
+  subjectPlacements SubjectPlacement[]
   students       Student[]
   gradeRecords   GradeRecord[]
   attendanceRecords AttendanceRecord[]
@@ -212,6 +215,23 @@ model ScheduleBlock {
 
   @@unique([teacherId, timeSlotId])
   @@unique([sectionId, timeSlotId])
+}
+
+model SubjectPlacement {
+  id         String   @id @default(cuid())
+  sectionId  String
+  section    Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  timeSlotId String
+  timeSlot   TimeSlot @relation(fields: [timeSlotId], references: [id], onDelete: Cascade)
+  subjectId  String?
+  subject    Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  isDefault  Boolean  @default(false)
+  isRemoved  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([sectionId, timeSlotId])
+  @@index([subjectId])
 }
 
 model TeacherQualification {
