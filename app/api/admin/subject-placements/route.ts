@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isPrismaSchemaMismatch } from "@/lib/prismaSchemaMismatch";
 import { normalizeSubjectName } from "@/lib/normalizeSubjectName";
 
 type PlacementInput = {
@@ -51,6 +52,12 @@ export async function GET() {
     );
   } catch (error) {
     console.error("Subject placements fetch error:", error);
+    if (isPrismaSchemaMismatch(error)) {
+      return NextResponse.json(
+        { error: "Database schema is out of date. Run `npx prisma db push` to add subject placements." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Failed to fetch subject placements" }, { status: 500 });
   }
 }
@@ -171,6 +178,12 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error("Subject placement save error:", error);
+    if (isPrismaSchemaMismatch(error)) {
+      return NextResponse.json(
+        { error: "Database schema is out of date. Run `npx prisma db push` to add subject placements." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Failed to save subject placement" }, { status: 500 });
   }
 }
@@ -208,6 +221,12 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Subject placement removal error:", error);
+    if (isPrismaSchemaMismatch(error)) {
+      return NextResponse.json(
+        { error: "Database schema is out of date. Run `npx prisma db push` to add subject placements." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Failed to remove subject placement" }, { status: 500 });
   }
 }

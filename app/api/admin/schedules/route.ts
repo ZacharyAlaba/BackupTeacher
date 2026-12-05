@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isPrismaSchemaMismatch } from "@/lib/prismaSchemaMismatch";
 import { normalizeSubjectName } from "@/lib/normalizeSubjectName";
 import { validateSectionSubjectPlacement, WEEKDAYS } from "@/lib/schedulingRules";
 
@@ -225,6 +226,12 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error("Schedule creation error:", error);
+    if (isPrismaSchemaMismatch(error)) {
+      return NextResponse.json(
+        { error: "Database schema is out of date. Run `npx prisma db push` to add subject placements." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Failed to create schedule" }, { status: 500 });
   }
 }
@@ -335,6 +342,12 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error("Schedule deletion error:", error);
+    if (isPrismaSchemaMismatch(error)) {
+      return NextResponse.json(
+        { error: "Database schema is out of date. Run `npx prisma db push` to add subject placements." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Failed to delete schedule" }, { status: 500 });
   }
 }
