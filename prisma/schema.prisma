@@ -17,6 +17,12 @@ enum Role {
   STUDENT
 }
 
+enum TeacherSignupRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
@@ -28,6 +34,18 @@ model User {
   student   Student?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model TeacherSignupRequest {
+  id           String                     @id @default(cuid())
+  name         String
+  email        String                     @unique
+  passwordHash String?
+  status       TeacherSignupRequestStatus @default(PENDING)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+
+  @@index([status, createdAt])
 }
 
 model Teacher {

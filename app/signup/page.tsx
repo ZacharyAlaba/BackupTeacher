@@ -1,12 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
 import Link from "next/link";
 
 export default function SignupPage() {
-  const router = useRouter();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -14,6 +11,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,29 +25,17 @@ export default function SignupPage() {
         body: JSON.stringify({ firstName, lastName, email, password, confirmPassword }),
       });
 
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json();
         setError(data?.message || "Signup failed.");
         setLoading(false);
         return;
       }
 
-      // Auto sign in after signup
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (result?.error) {
-        router.push("/login");
-        return;
-      }
-
-      router.push("/teacher");
-      router.refresh();
-    } catch (err) {
+      setSubmitted(true);
+    } catch {
       setError("Something went wrong. Please try again.");
+    } finally {
       setLoading(false);
     }
   };
@@ -78,6 +64,17 @@ export default function SignupPage() {
               </p>
             </div>
 
+            {submitted ? (
+              <div role="status" className="mt-6 rounded-xl border border-emerald-300/30 bg-emerald-400/10 p-4 text-sm text-emerald-100">
+                <h3 className="font-semibold">Request submitted</h3>
+                <p className="mt-2">
+                  An administrator must approve your teacher account before you can sign in. Use this email and password after approval.
+                </p>
+                <Link href="/login" className="mt-4 inline-block font-semibold text-white underline underline-offset-4">
+                  Go to login
+                </Link>
+              </div>
+            ) : (
             <form onSubmit={handleSignup} className="mt-6 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -169,13 +166,16 @@ export default function SignupPage() {
                 {loading ? "Creating account..." : "Create account"}
               </button>
             </form>
+            )}
 
-            <div className="mt-5 text-sm text-slate-300">
-              Already have an account?{" "}
-              <Link href="/login" className="font-semibold text-white underline decoration-white/30 underline-offset-4">
-                Log in
-              </Link>
-            </div>
+            {!submitted && (
+              <div className="mt-5 text-sm text-slate-300">
+                Already have an account?{" "}
+                <Link href="/login" className="font-semibold text-white underline decoration-white/30 underline-offset-4">
+                  Log in
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>

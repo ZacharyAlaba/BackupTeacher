@@ -12,6 +12,13 @@ interface Teacher {
   createdAt: string;
 }
 
+interface TeacherSignupRequest {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}
+
 function generateTemporaryPasswordCode() {
   const randomValues = new Uint32Array(1);
   window.crypto.getRandomValues(randomValues);
@@ -22,7 +29,9 @@ export default function TeachersPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [signupRequests, setSignupRequests] = useState<TeacherSignupRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [signupRequestsLoading, setSignupRequestsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({ 
     firstName: "",
@@ -41,6 +50,8 @@ export default function TeachersPage() {
   const [signupLinkCopied, setSignupLinkCopied] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [signupRequestError, setSignupRequestError] = useState<string | null>(null);
+  const [signupRequestActionId, setSignupRequestActionId] = useState<string | null>(null);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImporting, setBulkImporting] = useState(false);
@@ -62,6 +73,7 @@ export default function TeachersPage() {
         setSignupUrl(`${window.location.origin}/signup`);
       }
       fetchTeachers();
+      fetchSignupRequests();
     }
   }, [status, router]);
 
@@ -81,6 +93,61 @@ export default function TeachersPage() {
       setErrorMessage("Failed to fetch teachers. Check console for details.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function fetchSignupRequests() {
+    setSignupRequestsLoading(true);
+    try {
+      const response = await fetch("/api/admin/teachers/requests");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to fetch teacher signup requests.");
+      }
+      setSignupRequests(result);
+      setSignupRequestError(null);
+    } catch (error) {
+      console.error("Failed to fetch teacher signup requests:", error);
+      setSignupRequestError(
+        error instanceof Error ? error.message : "Failed to fetch teacher signup requests."
+      );
+    } finally {
+      setSignupRequestsLoading(false);
+    }
+  }
+
+  async function handleSignupRequestAction(id: string, action: "approve" | "reject") {
+    if (action === "reject" && !confirm("Reject this signup request? The teacher may submit a new request later.")) {
+      return;
+    }
+
+    setSignupRequestActionId(id);
+    setSignupRequestError(null);
+    try {
+      const response = await fetch("/api/admin/teachers/requests", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || `Failed to ${action} teacher signup request.`);
+      }
+
+      setSuccessMessage(
+        action === "approve"
+          ? "Teacher approved. They can now sign in with their signup password."
+          : "Signup request rejected. The teacher may submit a new request."
+      );
+      await Promise.all([fetchTeachers(), fetchSignupRequests()]);
+      window.setTimeout(() => setSuccessMessage(null), 8000);
+    } catch (error) {
+      console.error(`Failed to ${action} teacher signup request:`, error);
+      setSignupRequestError(
+        error instanceof Error ? error.message : `Failed to ${action} teacher signup request.`
+      );
+    } finally {
+      setSignupRequestActionId(null);
     }
   }
 
@@ -252,7 +319,7 @@ export default function TeachersPage() {
             <div className="flex-1">
               <h3 id="teacher-add-instructions-title" className="mb-2 text-lg font-bold text-white light:text-slate-900">How to Add Teachers</h3>
               <p className="text-slate-300 mb-4">
-                Teachers can either sign up through the signup page or be added directly from this admin panel. Admin-created teacher accounts receive a temporary password by email.
+                Teachers can request an account through the signup page. They can sign in after an administrator approves the request. You can also add teachers directly from this panel.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 items-start">
                 <div className="flex-1 bg-slate-900/50 rounded-lg px-4 py-3 border border-slate-700 font-mono text-sm text-slate-300 break-all">
@@ -266,7 +333,7 @@ export default function TeachersPage() {
                 </button>
               </div>
               <p className="text-xs text-slate-500 mt-3">
-                Share this link with teachers so they can create their accounts
+                Share this link with teachers so they can request an account for admin approval.
               </p>
             </div>
           </div>
@@ -548,6 +615,67 @@ export default function TeachersPage() {
             {successMessage}
           </div>
         )}
+        {/* Pending teacher signup requests */}
+        <div className="mb-6 overflow-hidden rounded-xl border border-amber-500/30 bg-slate-800">
+          <div className="flex items-center justify-between border-b border-slate-700 bg-slate-900 px-6 py-4">
+            <h2 className="text-lg font-bold text-white">
+              Pending Teacher Requests{" "}
+              <span className="font-normal text-slate-400">({signupRequests.length})</span>
+            </h2>
+            <button
+              type="button"
+              onClick={() => void fetchSignupRequests()}
+              disabled={signupRequestsLoading}
+              className="rounded-lg border border-slate-600 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {signupRequestsLoading ? "Refreshing..." : "Refresh"}
+            </button>
+          </div>
+          {signupRequestError ? (
+            <div className="p-5 text-sm text-red-200" role="alert">
+              {signupRequestError}
+            </div>
+          ) : signupRequestsLoading ? (
+            <div className="p-5 text-sm text-slate-400">Loading requests...</div>
+          ) : signupRequests.length === 0 ? (
+            <div className="p-5 text-sm text-slate-400">There are no pending teacher requests.</div>
+          ) : (
+            <div className="divide-y divide-slate-700">
+              {signupRequests.map((request) => (
+                <div
+                  key={request.id}
+                  className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-white">{request.name}</p>
+                    <p className="break-all text-sm text-slate-300">{request.email}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Requested {new Date(request.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleSignupRequestAction(request.id, "approve")}
+                      disabled={signupRequestActionId !== null}
+                      className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {signupRequestActionId === request.id ? "Working..." : "Approve"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleSignupRequestAction(request.id, "reject")}
+                      disabled={signupRequestActionId !== null}
+                      className="rounded-lg border border-slate-500 bg-slate-700 px-3 py-2 text-sm font-semibold text-slate-100 transition hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         {/* Teachers Table */}
         <div className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
           {!loading && filteredTeachers.length >= 0 && (
@@ -564,7 +692,7 @@ export default function TeachersPage() {
               <div className="text-6xl mb-4">📚</div>
               <h3 className="text-xl font-bold text-white mb-2">No Teachers Yet</h3>
               <p className="text-slate-400 mb-4">
-                Teachers who sign up will automatically appear here.
+                Teachers appear here after an administrator approves their signup request or adds them directly.
               </p>
               <p className="text-sm text-slate-500">
                 Share the signup link above to invite teachers to register.
