@@ -60,6 +60,24 @@ interface RoomItem {
   sectionId: string;
 }
 
+const formatTeacherName = (name: string) => {
+  const trimmedName = name.trim();
+  if (!trimmedName) return "";
+
+  if (trimmedName.includes(",")) {
+    const [lastName = "", ...firstNameParts] = trimmedName.split(",");
+    const firstName = firstNameParts.join(",").trim();
+    return firstName ? `${lastName.trim()}, ${firstName}` : lastName.trim();
+  }
+
+  const nameParts = trimmedName.split(/\s+/).filter(Boolean);
+  if (nameParts.length < 2) return trimmedName;
+
+  const firstName = nameParts[0];
+  const lastName = nameParts.slice(1).join(" ");
+  return `${lastName}, ${firstName}`;
+};
+
 export default function MasterScheduleTable({ onSchedulesUpdate }: MasterScheduleTableProps) {
   const [schedules, setSchedules] = useState<ScheduleBlock[]>([]);
   const [subjectPlacements, setSubjectPlacements] = useState<SubjectPlacement[]>([]);
@@ -1748,9 +1766,17 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                 {isLockedAssignment ? (
                   <div className="px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-slate-200 text-sm">
                     {selectedTeacher ? (
-                      availableTeachers.find((teacher) => teacher.id === selectedTeacher)?.user.name || currentSlotSchedule?.teacher.user.name || "Unknown teacher"
+                      formatTeacherName(
+                        availableTeachers.find((teacher) => teacher.id === selectedTeacher)?.user.name ||
+                        currentSlotSchedule?.teacher.user.name ||
+                        "Unknown teacher"
+                      )
                     ) : (
-                      <span className="text-slate-400">{currentSlotSchedule?.teacher.user.name || "Teacher locked"}</span>
+                      <span className="text-slate-400">
+                        {currentSlotSchedule?.teacher.user.name
+                          ? formatTeacherName(currentSlotSchedule.teacher.user.name)
+                          : "Teacher locked"}
+                      </span>
                     )}
                   </div>
                 ) : (
@@ -1769,7 +1795,7 @@ export default function MasterScheduleTable({ onSchedulesUpdate }: MasterSchedul
                     </option>
                     {availableTeachers.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.user.name}
+                        {formatTeacherName(t.user.name)}
                       </option>
                     ))}
                   </select>

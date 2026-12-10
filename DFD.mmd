@@ -1,43 +1,36 @@
-%% Workflow-style DFD for Teacher Scheduling (top-down, centered)
 flowchart TB
-  %% Actors
   Admin[Admin]
   Teacher[Teacher]
   Student[Student]
 
-  Admin -->|login| Login[Login]
-  Teacher -->|login| Login
-  Student -->|login| Login
-
-  %% Linear workflow
+  Admin -->|Login| Login[Login]
+  Teacher -->|Login| Login
+  Student -->|Login| Login
   Login --> Dashboard[Dashboard]
-  Dashboard --> ViewSchedule[View / Schedule Builder]
 
-  subgraph System[Scheduling System]
+  Dashboard -->|Manage schedules| Builder
+  Dashboard -->|View schedule| Timetable[View Timetable]
+  Dashboard -->|View schedule activity| Audit[Audit Log]
+
+  subgraph System["Teacher Scheduling System"]
     direction TB
-    SB[Schedule Builder]
-    Prefill[Prefill Overlay / Breaks]
-    AssignModal[Assign Modal]
-    API[API Routes]
-    ScheduleBlock[ScheduleBlock record]
-    DB[(Postgres / Prisma)]
+    Builder[Schedule Builder]
+    Assign[Assign teacher, subject and time]
+    API[Schedule API]
+    Check[Check schedule conflicts]
+    Database[(PostgreSQL Database)]
+    Export[Export PDF or CSV]
+
+    Builder --> Assign
+    Assign --> API
+    API --> Check
+    Check -->|Valid schedule| Database
+    Database -->|Schedule data| Timetable
+    Database -->|Schedule activity| Audit
+    API --> Export
   end
 
-  ViewSchedule --> SB
-  SB --> Prefill
-  Prefill --> AssignModal
-  AssignModal --> API
-  API --> ScheduleBlock
-  ScheduleBlock --> DB
-
-  %% API provides schedules and exports
-  API --> TeacherView[Teacher View]
-  API --> StudentView[Student View]
-  API --> Export[Export (PDF/CSV)]
-
-  %% Admin action (dashed)
-  AdminAction[Admin: POST /api/admin/schedules] -.-> API
-
-  %% Minimal legend styling
-  classDef box fill:#fff,stroke:#333,stroke-width:1px;
-  class SB,Prefill,AssignModal,API,ScheduleBlock,DB,Export box;
+  Timetable -->|Teacher and student schedules| Teacher
+  Timetable -->|Student schedule| Student
+  Audit -->|Schedule activity| Admin
+  Export -->|Schedule file| Admin
